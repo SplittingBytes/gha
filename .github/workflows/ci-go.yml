@@ -31,7 +31,9 @@ jobs:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           check-latest: true
           # Self-hosted: GOMODCACHE persists on disk, skip the cache round-trip.
-          cache: ${{ runner.environment == 'github-hosted' }}
+          # Also off when there is no go.sum (a module without dependencies has none,
+          # and setup-go warns "Restore cache failed" for the missing file).
+          cache: ${{ runner.environment == 'github-hosted' && hashFiles(format('{0}/go.sum', inputs.working-directory)) != '' }}
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }

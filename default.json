@@ -71,6 +71,12 @@
       "description": "GitHub Actions in one PR",
       "matchManagers": ["github-actions"],
       "groupName": "github actions"
+    },
+    {
+      "description": "Our own shared workflows: callers pin gha to a digest, and a gha release must not wait the 5-day window",
+      "matchPackageNames": ["SplittingBytes/gha"],
+      "minimumReleaseAge": "0 days",
+      "groupName": null
     }
   ]
 }
