@@ -1,0 +1,36 @@
+name: setup-cache
+description: >
+  On a self-hosted runner, pin package caches to the runner's persistent tool
+  cache so nothing is re-downloaded between runs. No-op on GitHub-hosted
+  runners, where setup-node / setup-go built-in caching applies instead.
+
+runs:
+  using: composite
+  steps:
+    # Set in a step, not job-level env: the `runner` context only exists in steps.
+    # Pinned so a changed $HOME or a cleaned workspace cannot silently make every
+    # run cold.
+    - name: Pin cache locations
+      if: runner.environment == 'self-hosted'
+      shell: bash
+      run: |
+        # Separate cache roots by trust level, so code from a pull request (new
+        # dependencies, modules, providers) can never plant something a later
+        # main / dispatch / apply job would read. Lockfile hashes
+        # (package-lock, go.sum, .terraform.lock.hcl) are a second line of defence.
+        if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+          ns=trusted
+        else
+          ns=untrusted
+        fi
+        c="$RUNNER_TOOL_CACHE/$ns"
+        mkdir -p "$c/npm-cache" "$c/pnpm-store" "$c/ms-playwright" \
+                 "$c/go-mod" "$c/go-build" "$c/terraform-plugins"
+        {
+          echo "npm_config_cache=$c/npm-cache"
+          echo "npm_config_store_dir=$c/pnpm-store"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$c/ms-playwright"
+          echo "GOMODCACHE=$c/go-mod"
+          echo "GOCACHE=$c/go-build"
+          echo "TF_PLUGIN_CACHE_DIR=$c/terraform-plugins"
+        } >> "$GITHUB_ENV"

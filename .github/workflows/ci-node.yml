@@ -28,18 +28,27 @@ on:
         type: string
         default: ""
         description: Newline-separated KEY=VALUE pairs exported before the scripts run
+      playwright-browsers:
+        type: string
+        default: ""
+        description: Browsers to install before the scripts run, e.g. "chromium" (empty to skip)
+      runner:
+        type: string
+        default: '["self-hosted","macOS"]'
+        description: JSON array for runs-on. Callers pass vars.RUNNER to fall back to GitHub-hosted.
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner) }}
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v7
+      - uses: SplittingBytes/gha/.github/actions/setup-cache@main
       - uses: pnpm/action-setup@v4
         if: inputs.package-manager == 'pnpm'
         with:
@@ -47,10 +56,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
-          cache: ${{ inputs.package-manager }}
+          # Self-hosted: the package cache persists on disk (setup-cache), skip the round-trip.
+          cache: ${{ runner.environment == 'github-hosted' && inputs.package-manager || '' }}
           cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.package-manager == 'pnpm' && 'pnpm-lock.yaml' || 'package-lock.json' }}
       - name: Install
-        run: ${{ inputs.package-manager == 'pnpm' && 'pnpm install --frozen-lockfile' || 'npm ci' }}
+        run: ${{ inputs.package-manager == 'pnpm' && 'pnpm install --frozen-lockfile' || 'npm ci --prefer-offline --no-audit --no-fund' }}
+      - name: Install Playwright browsers
+        if: inputs.playwright-browsers != ''
+        env:
+          BROWSERS: ${{ inputs.playwright-browsers }}
+        run: npx playwright install $BROWSERS
       - name: Export env
         if: inputs.env != ''
         env:
