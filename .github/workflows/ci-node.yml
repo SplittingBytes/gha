@@ -48,7 +48,7 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v7
-      - uses: SplittingBytes/gha/.github/actions/setup-cache@shared-runner-cache-terraform
+      - uses: SplittingBytes/gha/.github/actions/setup-cache@v1
       - uses: pnpm/action-setup@v4
         if: inputs.package-manager == 'pnpm'
         with:
