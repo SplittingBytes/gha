@@ -25,7 +25,7 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v7
-      - uses: SplittingBytes/gha/.github/actions/setup-cache@main
+      - uses: SplittingBytes/gha/.github/actions/setup-cache@shared-runner-cache-terraform
       - uses: actions/setup-go@v7
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
