@@ -21,7 +21,9 @@ runs:
         # dependencies, modules, providers) can never plant something a later
         # main / dispatch / apply job would read. Lockfile hashes
         # (package-lock, go.sum, .terraform.lock.hcl) are a second line of defence.
-        if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+        # Allowlist: only these events on main are trusted; anything else
+        # (pull_request, pull_request_target, schedule on a branch, ...) is not.
+        if [ "$GITHUB_REF" = "refs/heads/main" ] && { [ "$GITHUB_EVENT_NAME" = "push" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; }; then
           ns=trusted
         else
           ns=untrusted
