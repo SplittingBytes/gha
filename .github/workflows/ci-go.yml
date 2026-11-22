@@ -9,22 +9,29 @@ on:
         type: string
         default: .
         description: Directory containing go.mod
+      runner:
+        type: string
+        default: '["self-hosted","macOS"]'
+        description: JSON array for runs-on. Callers pass vars.RUNNER to fall back to GitHub-hosted.
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner) }}
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@v7
+      - uses: SplittingBytes/gha/.github/actions/setup-cache@v1
       - uses: actions/setup-go@v7
         with:
           go-version-file: ${{ inputs.working-directory }}/go.mod
           check-latest: true
+          # Self-hosted: GOMODCACHE persists on disk, skip the cache round-trip.
+          cache: ${{ runner.environment == 'github-hosted' }}
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }

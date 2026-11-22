@@ -15,6 +15,10 @@ on:
       scan-lockfiles:
         type: boolean
         default: true
+      runner:
+        type: string
+        default: '["self-hosted","macOS"]'
+        description: JSON array for runs-on. Callers pass vars.RUNNER to fall back to GitHub-hosted.
 
 permissions:
   contents: read
@@ -22,9 +26,10 @@ permissions:
 jobs:
   govulncheck:
     if: inputs.go-modules != ''
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner) }}
     steps:
       - uses: actions/checkout@v7
+      - uses: SplittingBytes/gha/.github/actions/setup-cache@v1
       - uses: actions/setup-go@v7
         with:
           go-version: stable
@@ -43,9 +48,10 @@ jobs:
 
   osv-scanner:
     if: inputs.scan-lockfiles
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner) }}
     steps:
       - uses: actions/checkout@v7
+      - uses: SplittingBytes/gha/.github/actions/setup-cache@v1
       - uses: actions/setup-go@v7
         with:
           go-version: stable

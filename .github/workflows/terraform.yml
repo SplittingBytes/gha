@@ -1,0 +1,138 @@
+name: terraform
+
+# Reusable: terraform plan, and optionally apply the exact plan that was shown.
+#
+# State lives in S3 (backend block in the project), tfvars in S3 too
+# (`tfvars-s3-uri`) so local runs and CI read the same file. AWS access is GitHub
+# OIDC only: no long-lived keys in GitHub or on the runner.
+#
+# The org is on the Free plan, which has no required-reviewer approvals, so the
+# gate is the trigger itself: callers run plan on pull_request and apply only on
+# workflow_dispatch from main. Apply is refused anywhere else, and the apply
+# role's trust policy should be limited to refs/heads/main as a second lock.
+#
+# Caller must grant:  permissions: { id-token: write, contents: read }
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        type: string
+        default: infra
+      tfvars-s3-uri:
+        type: string
+        default: ""
+        description: s3://bucket/tfvars/<project>/<env>.tfvars (empty if the root needs none)
+      aws-region:
+        type: string
+        default: eu-central-1
+      plan-role-arn:
+        type: string
+        required: true
+        description: Read-only role, trusted for pull_request
+      apply-role-arn:
+        type: string
+        default: ""
+        description: Write role, trusted only for refs/heads/main. Required when apply is true.
+      apply:
+        type: boolean
+        default: false
+      terraform-version:
+        type: string
+        default: latest
+        description: Pin this in the caller (e.g. 1.15.5) so CI matches the version state was last written with
+      runner:
+        type: string
+        default: '["self-hosted","macOS"]'
+        description: JSON array for runs-on. Callers pass vars.RUNNER to fall back to GitHub-hosted.
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+    steps:
+      - name: Refuse apply outside main
+        if: inputs.apply && (github.ref != 'refs/heads/main' || inputs.apply-role-arn == '')
+        working-directory: .
+        run: |
+          echo "::error::apply is only allowed from refs/heads/main with apply-role-arn set (ref: $GITHUB_REF)"
+          exit 1
+
+      - uses: actions/checkout@v7
+      # Ignore any ~/.terraformrc or ~/.terraform.d a previous job on this
+      # persistent runner may have left (provider_installation redirects, mirrors,
+      # credentials): the CLI reads only this empty file.
+      - name: Isolate terraform CLI config
+        working-directory: .
+        run: |
+          # An explicit provider_installation block also switches off the implicit
+          # local mirrors (~/.terraform.d/plugins, ~/Library/Application Support/io.terraform).
+          printf 'provider_installation {\n  direct {}\n}\n' > "$RUNNER_TEMP/empty.tfrc"
+          echo "TF_CLI_CONFIG_FILE=$RUNNER_TEMP/empty.tfrc" >> "$GITHUB_ENV"
+
+      # No persistent cache for apply. Cache roots are split by trust level, but a
+      # PR job and an apply job share one runner and one OS user, so a path alone
+      # does not stop a PR from writing into the trusted root. The apply job
+      # therefore downloads providers fresh (verified against .terraform.lock.hcl).
+      - uses: SplittingBytes/gha/.github/actions/setup-cache@v1
+        if: ${{ !inputs.apply }}
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: ${{ inputs.terraform-version }}
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
+        with:
+          role-to-assume: ${{ inputs.apply && inputs.apply-role-arn || inputs.plan-role-arn }}
+          aws-region: ${{ inputs.aws-region }}
+
+      - name: Fetch tfvars
+        if: inputs.tfvars-s3-uri != ''
+        env:
+          URI: ${{ inputs.tfvars-s3-uri }}
+        run: aws s3 cp "$URI" "$RUNNER_TEMP/ci.tfvars" --only-show-errors
+
+      # With a committed lock file, init fails rather than accept a provider the
+      # lock does not already pin and hash.
+      - name: Init
+        run: |
+          if [ -f .terraform.lock.hcl ]; then
+            terraform init -lockfile=readonly
+          else
+            echo "::warning::no .terraform.lock.hcl committed: providers are not hash-pinned"
+            terraform init
+          fi
+
+      - name: Plan
+        run: |
+          args=""
+          [ -f "$RUNNER_TEMP/ci.tfvars" ] && args="-var-file=$RUNNER_TEMP/ci.tfvars"
+          terraform plan -lock-timeout=60s -out="$RUNNER_TEMP/tfplan" $args
+          # Summary lists only what changes (addresses and counts), not attribute
+          # values: a plan can print any variable that is not marked sensitive.
+          {
+            echo '### terraform plan'
+            echo '```'
+            terraform show -no-color "$RUNNER_TEMP/tfplan" | grep -E '^(  # |Plan:|No changes)' | head -n 200
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Apply
+        if: inputs.apply
+        run: terraform apply -lock-timeout=60s "$RUNNER_TEMP/tfplan"
+
+      # A self-hosted runner's disk outlives the job: leave neither the tfvars
+      # (secrets) nor the plan (which embeds them) behind.
+      - name: Remove secrets from disk
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ci.tfvars" "$RUNNER_TEMP/tfplan"
