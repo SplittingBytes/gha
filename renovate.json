@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["local>SplittingBytes/gha"],
+  "packageRules": [
+    {
+      "description": "gha's own workflows reference gha@v1 (setup-cache). v1 is moved by hand on release; do not pin it to a commit here.",
+      "matchPackageNames": ["SplittingBytes/gha"],
+      "enabled": false
+    }
+  ]
+}
