@@ -65,7 +65,8 @@ jobs:
 
 If the plan reads files git does not hold (e.g. Lambda binaries zipped by `data.archive_file`), build them with
 `prepare-command` (run from the repo root) and, for Go, `go-version` (exact, e.g. `1.27.3`). It runs before AWS
-credentials are configured, so a PR's build never holds a role.
+credentials are configured, but that is not isolation on a persistent self-hosted runner: see the comment on the
+Prepare step.
 
 The Free plan has no required-reviewer approvals, so the manual `workflow_dispatch` is the apply gate, and the apply
 role's OIDC trust must be limited to `ref:refs/heads/main`.

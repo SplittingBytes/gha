@@ -98,7 +98,9 @@ jobs:
         if: ${{ !inputs.apply }}
 
       # Exact version, so a build pinned with GOTOOLCHAIN finds it already
-      # installed instead of downloading it. Self-hosted: GOMODCACHE persists via
+      # installed instead of downloading it. Installs into the runner's shared
+      # tool cache (not split by trust level), so on a persistent self-hosted
+      # runner a PR job could replace the binary an apply job later runs. Self-hosted: GOMODCACHE persists via
       # setup-cache (plan jobs), skip the cache round-trip. GitHub-hosted: no
       # cache either, the build is small.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -107,8 +109,13 @@ jobs:
           go-version: ${{ inputs.go-version }}
           cache: false
 
-      # Before configure-aws-credentials, on purpose: whatever this runs (on a
-      # PR, the PR's own code) never holds the plan or apply role's credentials.
+      # Before configure-aws-credentials, so the command's own environment holds
+      # no role credentials. NOT isolation: on a persistent self-hosted runner a
+      # process it leaves running (same OS user) could read later steps'
+      # credentials, and anything it writes to disk is there for the next job,
+      # including an apply. On a PR that exposes only the plan role, which PR
+      # code can reach anyway through `terraform plan` (e.g. data "external").
+      # The real fix is an ephemeral runner per job.
       - name: Prepare
         if: inputs.prepare-command != ''
         working-directory: .
