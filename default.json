@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Shared Renovate policy for MarcoPeretti/* repos. Consume with: { \"extends\": [\"github>MarcoPeretti/updatebot\"] }",
+  "description": "Shared Renovate policy for SplittingBytes/* repos. Consume with: { \"extends\": [\"github>SplittingBytes/gha\"] }",
   "extends": [
     "config:best-practices",
     "helpers:pinGitHubActionDigests",
