@@ -34,7 +34,7 @@ Self-hosted runners must only serve **private** repos (a fork PR on a public rep
 ## Caching
 
 `.github/actions/setup-cache` pins npm / pnpm / Playwright / Go / Terraform-plugin caches under the runner's
-persistent `$RUNNER_TOOL_CACHE`; the reusable workflows call it first. Caches are split into `trusted/` (main, non-PR) and `untrusted/` (PRs and other branches) so PR code cannot poison what the apply job reads. On GitHub-hosted runners it does nothing and
+persistent `$RUNNER_TOOL_CACHE`; the reusable workflows call it first. Caches are split into `trusted/` (main, non-PR) and `untrusted/` (PRs and other branches) as hygiene. They share one OS user, so this is not isolation: jobs holding write credentials (terraform apply) skip the persistent cache entirely. On GitHub-hosted runners it does nothing and
 setup-node / setup-go built-in caching is used.
 
 ## Terraform
