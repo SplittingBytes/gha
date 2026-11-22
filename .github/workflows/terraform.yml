@@ -68,6 +68,15 @@ jobs:
           exit 1
 
       - uses: actions/checkout@v7
+      # Ignore any ~/.terraformrc or ~/.terraform.d a previous job on this
+      # persistent runner may have left (provider_installation redirects, mirrors,
+      # credentials): the CLI reads only this empty file.
+      - name: Isolate terraform CLI config
+        working-directory: .
+        run: |
+          : > "$RUNNER_TEMP/empty.tfrc"
+          echo "TF_CLI_CONFIG_FILE=$RUNNER_TEMP/empty.tfrc" >> "$GITHUB_ENV"
+
       # No persistent cache for apply. Cache roots are split by trust level, but a
       # PR job and an apply job share one runner and one OS user, so a path alone
       # does not stop a PR from writing into the trusted root. The apply job
