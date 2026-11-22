@@ -67,7 +67,7 @@ jobs:
           echo "::error::apply is only allowed from refs/heads/main with apply-role-arn set (ref: $GITHUB_REF)"
           exit 1
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Ignore any ~/.terraformrc or ~/.terraform.d a previous job on this
       # persistent runner may have left (provider_installation redirects, mirrors,
       # credentials): the CLI reads only this empty file.
