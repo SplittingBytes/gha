@@ -74,7 +74,9 @@ jobs:
       - name: Isolate terraform CLI config
         working-directory: .
         run: |
-          : > "$RUNNER_TEMP/empty.tfrc"
+          # An explicit provider_installation block also switches off the implicit
+          # local mirrors (~/.terraform.d/plugins, ~/Library/Application Support/io.terraform).
+          printf 'provider_installation {\n  direct {}\n}\n' > "$RUNNER_TEMP/empty.tfrc"
           echo "TF_CLI_CONFIG_FILE=$RUNNER_TEMP/empty.tfrc" >> "$GITHUB_ENV"
 
       # No persistent cache for apply. Cache roots are split by trust level, but a
@@ -100,7 +102,16 @@ jobs:
           URI: ${{ inputs.tfvars-s3-uri }}
         run: aws s3 cp "$URI" "$RUNNER_TEMP/ci.tfvars" --only-show-errors
 
-      - run: terraform init
+      # With a committed lock file, init fails rather than accept a provider the
+      # lock does not already pin and hash.
+      - name: Init
+        run: |
+          if [ -f .terraform.lock.hcl ]; then
+            terraform init -lockfile=readonly
+          else
+            echo "::warning::no .terraform.lock.hcl committed: providers are not hash-pinned"
+            terraform init
+          fi
 
       - name: Plan
         run: |
