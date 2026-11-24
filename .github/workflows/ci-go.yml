@@ -11,7 +11,7 @@ on:
         description: Directory containing go.mod
       runner:
         type: string
-        default: '["self-hosted","macOS"]'
+        default: '["self-hosted","linux","x64","proxmox"]'
         description: JSON array for runs-on. Callers pass vars.RUNNER to fall back to GitHub-hosted.
 
 permissions:

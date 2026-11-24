@@ -13,7 +13,7 @@ jobs:
       working-directory: frontend
       scripts: check build test
       playwright-browsers: chromium
-      runner: ${{ inputs.runner || vars.RUNNER || '["self-hosted","macOS"]' }}
+      runner: ${{ inputs.runner || vars.RUNNER || '["self-hosted","linux","x64","proxmox"]' }}
 ```
 
 Pin `@v1` (moving major tag). Changing a workflow here = edit, test, move the tag; every repo picks it up.
@@ -21,21 +21,39 @@ Breaking change = `v2`. Pass secrets explicitly, never `secrets: inherit`.
 
 ## Runner: self-hosted by default, manual fallback
 
-All workflows run on `["self-hosted","macOS"]` unless told otherwise.
+All workflows run on `["self-hosted","linux","x64","proxmox"]` unless told otherwise: ephemeral
+Ubuntu VMs on Proxmox, one per job (image build files in the private `SplittingBytes/runner` repo).
 
-- **Mac is down, everything:** set the org variable `RUNNER` to `["ubuntu-latest"]`
+- **Runners are down, everything:** set the org variable `RUNNER` to `["ubuntu-latest"]`
   (org Settings > Secrets and variables > Actions > Variables). Delete it to go back.
-- **Mac is down, one run:** a caller with `workflow_dispatch: inputs: runner` can be run with
+- **Runners are down, one run:** a caller with `workflow_dispatch: inputs: runner` can be run with
   `["ubuntu-latest"]` from the Actions tab.
-- There is no automatic failover: a job queues while the runner is offline.
+- There is no automatic failover: a job queues while the runners are offline.
 
-Self-hosted runners must only serve **private** repos (a fork PR on a public repo would run on the Mac).
+Self-hosted runners must only serve **private** repos (a fork PR on a public repo would run on the LAN).
+
+## Toolchain: use what the image ships
+
+The runner image pre-installs the org's common runtimes, so the setup-* actions find them instead of
+downloading. To benefit, pin versions the image has (`SplittingBytes/runner` `toolchain/toolchain.env`):
+
+| Tool | In the image | How workflows pick it up |
+|---|---|---|
+| Node | 26, 24 (`/opt/hostedtoolcache`) | `actions/setup-node` with `node-version: "26"` |
+| Go | 1.27.x, 1.26.x (`/opt/hostedtoolcache`) | `actions/setup-go` |
+| Terraform | the version every state uses | `terraform.yml` skips setup-terraform when it matches `terraform-version` |
+| Playwright browsers | the version the repos pin (`/opt/ms-playwright`) | `npx playwright install` finds them |
+| AWS CLI v2, jq, curl, unzip, python3 | `/usr/local/bin`, `/usr/bin` | on `PATH` |
+
+A version the image doesn't have still works; it is just downloaded, as on a bare runner.
 
 ## Caching
 
-`.github/actions/setup-cache` pins npm / pnpm / Playwright / Go / Terraform-plugin caches under the runner's
-persistent `$RUNNER_TOOL_CACHE`; the reusable workflows call it first. Caches are split into `trusted/` (main, non-PR) and `untrusted/` (PRs and other branches) as hygiene. They share one OS user, so this is not isolation: jobs holding write credentials (terraform apply) skip the persistent cache entirely. On GitHub-hosted runners it does nothing and
-setup-node / setup-go built-in caching is used.
+npm / pnpm / yarn go through a LAN registry cache configured by the image. `.github/actions/setup-cache`
+is a no-op there (`RUNNER_EPHEMERAL_IMAGE=1`) and on GitHub-hosted runners. On any other, persistent
+self-hosted runner it pins npm / pnpm / Playwright / Go / Terraform-plugin caches under `$RUNNER_TOOL_CACHE`,
+split into `trusted/` (main, non-PR) and `untrusted/` (PRs and other branches) as hygiene. They share one
+OS user, so this is not isolation: jobs holding write credentials (terraform apply) skip it entirely.
 
 ## Terraform
 
@@ -60,7 +78,7 @@ jobs:
       plan-role-arn: ${{ vars.TF_PLAN_ROLE_ARN }}
       apply-role-arn: ${{ vars.TF_APPLY_ROLE_ARN }}
       apply: ${{ inputs.apply || false }}
-      runner: ${{ inputs.runner || vars.RUNNER || '["self-hosted","macOS"]' }}
+      runner: ${{ inputs.runner || vars.RUNNER || '["self-hosted","linux","x64","proxmox"]' }}
 ```
 
 If the plan reads files git does not hold (e.g. Lambda binaries zipped by `data.archive_file`), build them with
