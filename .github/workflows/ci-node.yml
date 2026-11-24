@@ -15,7 +15,7 @@ on:
         default: .
       node-version:
         type: string
-        default: "22"
+        default: "26"
       pnpm-version:
         type: string
         default: "10"
@@ -34,7 +34,7 @@ on:
         description: Browsers to install before the scripts run, e.g. "chromium" (empty to skip)
       runner:
         type: string
-        default: '["self-hosted","macOS"]'
+        default: '["self-hosted","linux","x64","proxmox"]'
         description: JSON array for runs-on. Callers pass vars.RUNNER to fall back to GitHub-hosted.
 
 permissions:

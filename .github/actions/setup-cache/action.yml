@@ -2,7 +2,8 @@ name: setup-cache
 description: >
   On a self-hosted runner, pin package caches to the runner's persistent tool
   cache so nothing is re-downloaded between runs. No-op on GitHub-hosted
-  runners, where setup-node / setup-go built-in caching applies instead.
+  runners, where setup-node / setup-go built-in caching applies instead, and on
+  ephemeral runner images (RUNNER_EPHEMERAL_IMAGE=1), which ship their own toolchain.
 
 runs:
   using: composite
@@ -14,6 +15,14 @@ runs:
       if: runner.environment == 'self-hosted'
       shell: bash
       run: |
+        # One VM per job (SplittingBytes/runner): nothing outlives the job, so there is
+        # no cache to pin and no trust boundary to keep. Overriding the paths would also
+        # hide what the image pre-installed (e.g. PLAYWRIGHT_BROWSERS_PATH).
+        # Checked here, not in `if:`: the runner's .env is not part of the `env` context.
+        if [ "${RUNNER_EPHEMERAL_IMAGE:-}" = 1 ]; then
+          echo "ephemeral runner image: using its baked toolchain, no cache pinning"
+          exit 0
+        fi
         # NOTE: same runner, same OS user, so this is hygiene, not isolation: a
         # PR job could still write into the trusted root. Jobs that hold write
         # credentials (terraform apply) must not call this action at all.
