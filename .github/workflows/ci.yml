@@ -27,6 +27,25 @@ jobs:
       working-directory: testdata/smoke-go
       runner: '["ubuntu-latest"]'
 
+  # The same for ci-node.yml, once per package manager: the pnpm path
+  # (pnpm/action-setup) and the npm path are different steps, and a major bump of
+  # that action (v6, #10) merged with nothing running either. pnpm-version and
+  # node-version are left at their defaults on purpose, so this checks what a
+  # consumer who sets neither actually gets.
+  smoke-ci-node-npm:
+    uses: ./.github/workflows/ci-node.yml
+    with:
+      package-manager: npm
+      working-directory: testdata/smoke-node-npm
+      runner: '["ubuntu-latest"]'
+
+  smoke-ci-node-pnpm:
+    uses: ./.github/workflows/ci-node.yml
+    with:
+      package-manager: pnpm
+      working-directory: testdata/smoke-node-pnpm
+      runner: '["ubuntu-latest"]'
+
   # default.json is consumed by every repo through `github>SplittingBytes/gha`.
   # A config Renovate rejects fails silently across all of them. The validator is
   # deliberately not version-pinned: it should match the Renovate that actually
