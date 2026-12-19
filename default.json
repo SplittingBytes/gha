@@ -14,6 +14,14 @@
       "matchStrings": ["golang\\.org/x/vuln/cmd/govulncheck@(?<currentValue>v\\S+)"],
       "depNameTemplate": "golang.org/x/vuln",
       "datasourceTemplate": "go"
+    },
+    {
+      "description": "osv-scanner is run as `go run ...@vX` in security-scan.yml, which no built-in manager reads. It sat at v2.0.0 until that version's bundled x/tools crashed on Go 1.27.5 (`unexpected expr: *ast.KeyValueExpr`), the same failure as govulncheck v1.1.4, and the scan had never run anywhere to notice.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["google/osv-scanner/v2/cmd/osv-scanner@(?<currentValue>v\\S+)"],
+      "depNameTemplate": "github.com/google/osv-scanner/v2",
+      "datasourceTemplate": "go"
     }
   ],
   "dependencyDashboard": true,

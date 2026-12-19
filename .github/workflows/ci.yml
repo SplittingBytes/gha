@@ -46,6 +46,16 @@ jobs:
       working-directory: testdata/smoke-node-pnpm
       runner: '["ubuntu-latest"]'
 
+  # security-scan.yml had no caller anywhere, so nothing noticed that its
+  # osv-scanner pin (v2.0.0) crashes on Go 1.27.5. Scans gha's own testdata: the
+  # go.mod in smoke-go and the npm and pnpm lockfiles (osv-scanner recurses from
+  # the repo root). A real vulnerability in a testdata dependency would also fail
+  # this; keep those dependencies minimal.
+  smoke-security-scan:
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      go-modules: testdata/smoke-go
+      runner: '["ubuntu-latest"]'
   # default.json is consumed by every repo through `github>SplittingBytes/gha`.
   # A config Renovate rejects fails silently across all of them. The validator is
   # deliberately not version-pinned: it should match the Renovate that actually
