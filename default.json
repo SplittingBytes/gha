@@ -33,7 +33,7 @@
     "enabled": true,
     "labels": ["dependencies", "security"],
     "minimumReleaseAge": "1 day",
-    "automerge": true
+    "automerge": false
   },
   "osvVulnerabilityAlerts": true,
   "packageRules": [
