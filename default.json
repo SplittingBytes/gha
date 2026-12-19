@@ -32,7 +32,7 @@
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": ["dependencies", "security"],
-    "minimumReleaseAge": "5 days",
+    "minimumReleaseAge": "1 day",
     "automerge": true
   },
   "osvVulnerabilityAlerts": true,
