@@ -1,0 +1,39 @@
+name: ci
+
+# gha's own checks. Every other repo calls the workflows in this one, and v1 is a
+# moving tag, so a broken change here breaks all of them at once. Until now nothing
+# ran on a gha PR at all.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Calls the shared Go workflow exactly as a consumer does, against a tiny module.
+  # GitHub-hosted: gha must not depend on the Proxmox runners that its own
+  # workflows default to (SplittingBytes/runner), or an outage there would also
+  # stop the fix from being checked.
+  smoke-ci-go:
+    uses: ./.github/workflows/ci-go.yml
+    with:
+      working-directory: testdata/smoke-go
+      runner: '["ubuntu-latest"]'
+
+  # default.json is consumed by every repo through `github>SplittingBytes/gha`.
+  # A config Renovate rejects fails silently across all of them. The validator is
+  # deliberately not version-pinned: it should match the Renovate that actually
+  # runs, and a pin here would be one more version no manager tracks.
+  renovate-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Validate Renovate config
+        run: npx --yes --package renovate -- renovate-config-validator --strict default.json renovate.json
