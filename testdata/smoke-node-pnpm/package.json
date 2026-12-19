@@ -1,0 +1,10 @@
+{
+  "name": "smoke-node-pnpm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Dependency-free project that gha's own CI runs through the shared ci-node.yml (pnpm path). Only test and build are defined, so typecheck and lint also exercise the 'skip (not defined)' branch.",
+  "scripts": {
+    "test": "node --test",
+    "build": "node -e \"console.log('build ok')\""
+  }
+}
