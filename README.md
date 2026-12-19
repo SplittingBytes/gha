@@ -97,5 +97,5 @@ role's OIDC trust must be limited to `ref:refs/heads/main`.
 ## Renovate preset
 
 `default.json`. Repos extend it with `{ "extends": ["github>SplittingBytes/gha"] }`.
-- 5-day minimum release age for all updates, including security fixes. Security PRs open immediately, labelled `security`, and automerge once the fix is 5 days old and CI is green.
+- 5-day minimum release age for all updates, except security fixes, which wait 1 day. Security PRs open immediately, labelled `security`, and **never automerge**: a person reviews and merges them once the fix is 1 day old and CI is green. (They used to wait the full 5 days and automerge, which left a known-vulnerable dependency or Go toolchain in production for about a week longer than needed.)
 - Patch/minor/digest automerge. Majors batch monthly and never automerge. Terraform, Dockerfiles: PR only.
