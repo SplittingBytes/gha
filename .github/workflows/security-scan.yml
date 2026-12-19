@@ -41,7 +41,7 @@ jobs:
           rc=0
           for d in $MODULES; do
             echo "::group::$d"
-            (cd "$d" && go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...) || rc=1
+            (cd "$d" && go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...) || rc=1
             echo "::endgroup::"
           done
           exit $rc
