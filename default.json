@@ -6,6 +6,16 @@
     "helpers:pinGitHubActionDigests",
     ":semanticCommitsDisabled"
   ],
+  "customManagers": [
+    {
+      "description": "govulncheck is run as `go run ...@vX` in workflow steps, which no built-in manager reads. It sat at v1.1.4 until that version crashed on Go 1.27.5 and blocked the Go security PRs.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["golang\\.org/x/vuln/cmd/govulncheck@(?<currentValue>v\\S+)"],
+      "depNameTemplate": "golang.org/x/vuln",
+      "datasourceTemplate": "go"
+    }
+  ],
   "dependencyDashboard": true,
   "minimumReleaseAge": "5 days",
   "internalChecksFilter": "flexible",
