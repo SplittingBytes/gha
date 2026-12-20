@@ -22,9 +22,19 @@
       "matchStrings": ["google/osv-scanner/v2/cmd/osv-scanner@(?<currentValue>v\\S+)"],
       "depNameTemplate": "github.com/google/osv-scanner/v2",
       "datasourceTemplate": "go"
+    },
+    {
+      "description": "actionlint is run as `go run ...@vX` in gha's own ci.yml, which no built-in manager reads.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "rhysd/actionlint/cmd/actionlint@(?<currentValue>v\\S+)"
+      ],
+      "depNameTemplate": "github.com/rhysd/actionlint",
+      "datasourceTemplate": "go"
     }
   ],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {"enabled": true},
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "flexible",
   "rebaseWhen": "behind-base-branch",

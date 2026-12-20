@@ -165,6 +165,8 @@ jobs:
         run: |
           args=""
           [ -f "$RUNNER_TEMP/ci.tfvars" ] && args="-var-file=$RUNNER_TEMP/ci.tfvars"
+          # $args is unquoted on purpose: empty (no tfvars) must pass no argument at all.
+          # shellcheck disable=SC2086
           terraform plan -lock-timeout=60s -out="$RUNNER_TEMP/tfplan" $args
           # Summary lists only what changes (addresses and counts), not attribute
           # values: a plan can print any variable that is not marked sensitive.
