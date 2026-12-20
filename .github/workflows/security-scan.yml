@@ -57,4 +57,4 @@ jobs:
           go-version: stable
           cache: false
       - name: osv-scanner
-        run: go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1 scan source --recursive .
+        run: go run github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0 scan source --recursive .
