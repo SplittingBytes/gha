@@ -61,13 +61,24 @@ jobs:
   # deliberately not version-pinned: it should match the Renovate that actually
   # runs, and a pin here would be one more version no manager tracks.
   #
-  # Not --strict: that fails on "Config migration necessary", which default.json
-  # currently triggers (Renovate does not say what it wants changed; see the PR).
-  # renovate.json is not validated: it extends `local>SplittingBytes/gha`, which
-  # the validator cannot resolve. Tighten both once the migration warning is read.
+  # --strict also fails on "Config migration necessary", so a deprecated option
+  # is caught here instead of piling up. renovate.json is not validated: it
+  # extends `local>SplittingBytes/gha`, which the validator cannot resolve.
   renovate-config:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Validate Renovate config
-        run: npx --yes --package renovate -- renovate-config-validator default.json
+        run: npx --yes --package renovate -- renovate-config-validator --strict default.json
+
+  # Lints every workflow in this repo, including the two that no smoke job above
+  # can call: terraform.yml needs AWS credentials (configure-aws-credentials is
+  # unconditional) and quarterly-reminders.yml opens a real issue. Those get
+  # syntax, expression and shell (shellcheck) checks here and nothing more; a
+  # behaviour change in them still needs a look in review. Run as `go run` at a
+  # pinned version that a Renovate custom manager in default.json tracks.
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12

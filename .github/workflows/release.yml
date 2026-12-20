@@ -1,0 +1,47 @@
+name: release
+
+# Moves the v1 tag to main after ci has passed on that exact commit. Every other
+# repo calls these workflows through v1, so v1 must only ever point at a commit
+# whose ci was green; this used to be a hand-run `git tag -f` after watching ci.
+#
+# Runs from workflow_run, so it only ever sees main's own push runs (never a
+# PR's), and the tag is moved forward only: runs can finish out of order, and an
+# older commit's run must not drag v1 back.
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-v1
+  cancel-in-progress: false
+
+jobs:
+  move-v1:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Move v1 forward
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if git rev-parse -q --verify refs/tags/v1 >/dev/null; then
+            if [ "$(git rev-parse 'refs/tags/v1^{commit}')" = "$SHA" ]; then
+              echo "v1 already at $SHA"; exit 0
+            fi
+            if ! git merge-base --is-ancestor refs/tags/v1 "$SHA"; then
+              echo "v1 is ahead of $SHA (or diverged): not moving it back"; exit 0
+            fi
+          fi
+          git tag -f v1 "$SHA"
+          git push --force origin refs/tags/v1
+          echo "v1 -> $SHA" >> "$GITHUB_STEP_SUMMARY"

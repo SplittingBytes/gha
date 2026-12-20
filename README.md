@@ -23,14 +23,15 @@ moves. Breaking change = `v2`. Pass secrets explicitly, never `secrets: inherit`
 ### Releasing a change
 
 1. Open a PR. `ci.yml` smoke-calls `ci-go`, `ci-node` (npm and pnpm) and `security-scan` against the
-   fixtures in `testdata/`, and validates `default.json`. Not covered: `terraform.yml` (its first run is
-   a consumer's next Terraform run) and `quarterly-reminders.yml`.
-2. Merge, and wait for `ci.yml` to pass on the merge commit.
-3. Move the tag **by hand**: `git tag -f v1 <merge-sha> && git push -f origin refs/tags/v1`. Nothing
-   moves it for you, and until you do, no caller sees the change. Renovate then opens a SHA bump in each
-   caller; check what changed in the workflows before merging it.
+   fixtures in `testdata/`, validates `default.json` with `--strict`, and runs `actionlint` over every
+   workflow. `terraform.yml` (needs AWS credentials) and `quarterly-reminders.yml` (opens a real issue) get
+   the lint only; their first real run is a consumer's next Terraform run or the next quarter.
+2. Merge. When `ci.yml` passes on the merge commit, `release.yml` moves `v1` to it by itself, forward only
+   (it never drags `v1` back if runs finish out of order). If `ci.yml` fails on `main`, `v1` stays where it was.
+3. Renovate then opens a SHA bump in each caller; check what changed in the workflows before merging it.
+   To roll back, move the tag by hand: `git tag -f v1 <good-sha> && git push -f origin refs/tags/v1`.
 
-Tools run as `go run ...@vX` (govulncheck, osv-scanner) are pinned in the workflow files and tracked by
+Tools run as `go run ...@vX` (govulncheck, osv-scanner, actionlint) are pinned in the workflow files and tracked by
 custom managers in `default.json`; a version that predates the Go in use can crash (both did on Go 1.27.5).
 
 ## Runner: self-hosted by default, manual fallback
