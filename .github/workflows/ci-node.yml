@@ -65,7 +65,11 @@ jobs:
         if: inputs.playwright-browsers != ''
         env:
           BROWSERS: ${{ inputs.playwright-browsers }}
-        run: npx playwright install $BROWSERS
+        run: |
+          # Unquoted on purpose: the input is a space-separated list ("chromium
+          # firefox") and each word must be its own argument.
+          # shellcheck disable=SC2086
+          npx playwright install $BROWSERS
       - name: Export env
         if: inputs.env != ''
         env:
