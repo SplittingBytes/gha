@@ -16,8 +16,22 @@ jobs:
       runner: ${{ inputs.runner || vars.RUNNER || '["self-hosted","linux","x64","proxmox"]' }}
 ```
 
-Pin `@v1` (moving major tag). Changing a workflow here = edit, test, move the tag; every repo picks it up.
-Breaking change = `v2`. Pass secrets explicitly, never `secrets: inherit`.
+`v1` is a moving major tag, but callers pin a **commit SHA** with a `# v1` comment
+(`uses: SplittingBytes/gha/.github/workflows/ci-node.yml@<sha> # v1`) and Renovate bumps the SHA when `v1`
+moves. Breaking change = `v2`. Pass secrets explicitly, never `secrets: inherit`.
+
+### Releasing a change
+
+1. Open a PR. `ci.yml` smoke-calls `ci-go`, `ci-node` (npm and pnpm) and `security-scan` against the
+   fixtures in `testdata/`, and validates `default.json`. Not covered: `terraform.yml` (its first run is
+   a consumer's next Terraform run) and `quarterly-reminders.yml`.
+2. Merge, and wait for `ci.yml` to pass on the merge commit.
+3. Move the tag **by hand**: `git tag -f v1 <merge-sha> && git push -f origin refs/tags/v1`. Nothing
+   moves it for you, and until you do, no caller sees the change. Renovate then opens a SHA bump in each
+   caller; check what changed in the workflows before merging it.
+
+Tools run as `go run ...@vX` (govulncheck, osv-scanner) are pinned in the workflow files and tracked by
+custom managers in `default.json`; a version that predates the Go in use can crash (both did on Go 1.27.5).
 
 ## Runner: self-hosted by default, manual fallback
 
@@ -91,7 +105,10 @@ role's OIDC trust must be limited to `ref:refs/heads/main`.
 
 ## Other workflows
 
-- `security-scan.yml`: govulncheck + osv-scanner, call from a weekly `schedule:` workflow.
+- `security-scan.yml`: govulncheck + osv-scanner, called from a weekly `schedule:` workflow. Callers today:
+  mailsrv, ll and knull (Mondays). It compiles with the latest stable Go, so it finds vulnerable
+  dependencies but not an outdated pinned toolchain; check shipped binaries with
+  `govulncheck -mode=binary` for that. `go-modules` is a space-separated list the caller writes out.
 - `quarterly-reminders.yml`: opens a checklist issue per quarter for runtime settings Renovate can't see.
 
 ## Renovate preset
