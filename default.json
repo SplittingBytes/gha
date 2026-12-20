@@ -25,7 +25,7 @@
     }
   ],
   "dependencyDashboard": true,
-  "minimumReleaseAge": "5 days",
+  "minimumReleaseAge": "3 days",
   "internalChecksFilter": "flexible",
   "rebaseWhen": "behind-base-branch",
   "schedule": ["* * * * 0,6"],
@@ -91,7 +91,7 @@
       "groupName": "github actions"
     },
     {
-      "description": "Our own shared workflows: callers pin gha to a digest, and a gha release must not wait the 5-day window",
+      "description": "Our own shared workflows: callers pin gha to a digest, and a gha release must not wait the release-age window",
       "matchPackageNames": ["SplittingBytes/gha"],
       "minimumReleaseAge": "0 days",
       "groupName": null
